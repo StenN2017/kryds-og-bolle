@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kryds og bolle</title>
+<meta name="claude:search" content="Et spil kryds og bolle (tic-tac-toe) for to spillere på samme skærm eller mod computeren i let, mellem eller svær sværhedsgrad. Brættet ligner et ternet skolehæfte med blåt blæk-kryds og røde boller tegnet i håndskrift. Viser pointtavle, fortryd-knap og ny runde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4efe1,#14202b);
+--paper:light-dark(#fffdf6,#1c2b38);
+--grid:light-dark(#cfe0ee,#2a3e50);
+--ink:light-dark(#18222c,#e9eef2);
+--soft:light-dark(#5b6670,#9fb0bf);
+--x:light-dark(#1d4fb8,#7fb0ff);
+--o:light-dark(#d1283a,#ff7b88);
+--line:light-dark(#18222c,#e9eef2);
+--btn:light-dark(#18222c,#e9eef2);
+--btnInk:light-dark(#fffdf6,#14202b);
+--margin:light-dark(#f08a96,#a04452)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:16px}}
+h1{font:400 clamp(40px,7vw,56px)/1.05 "Gochi Hand",cursive;margin:0 0 6px}
+.sub{color:var(--soft);margin:0 0 18px}
+.sheet{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border-radius:6px;padding:clamp(16px,4vw,36px);box-shadow:0 1px 0 rgba(0,0,0,.05),0 18px 40px -18px rgba(0,0,0,.35);position:relative;transform:rotate(-.6deg)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(10px,2.5vw,22px);width:2px;background:var(--margin);opacity:.7}
+.status{font:400 clamp(26px,4.5vw,34px)/1.1 "Gochi Hand",cursive;text-align:center;margin:0 0 14px;min-height:1.2em}
+.status .x{color:var(--x)}.status .o{color:var(--o)}
+.board{position:relative;width:min(100%,460px);aspect-ratio:1;margin:0 auto;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.board svg.lines,.board svg.win{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lines path{stroke:var(--line);stroke-width:2.2;fill:none;stroke-linecap:round}
+.cell{all:unset;cursor:pointer;display:grid;place-items:center;position:relative;border-radius:10px}
+.cell:focus-visible{outline:3px dashed var(--x);outline-offset:-8px}
+.cell:hover:not([disabled]) .ghost{opacity:.18}
+.cell[disabled]{cursor:default}
+.cell svg{width:72%;height:72%;overflow:visible}
+.ghost{opacity:0;transition:opacity .15s}
+.mk{fill:none;stroke-linecap:round;stroke-width:9}
+.mx{stroke:var(--x)}.mo{stroke:var(--o)}
+.draw{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:d .32s ease-out forwards}
+.draw.b{animation-delay:.16s}
+@keyframes d{to{stroke-dashoffset:0}}
+.win path{stroke:var(--ink);stroke-width:7;stroke-linecap:round;fill:none;opacity:.85}
+.cell.dim svg{opacity:.3}
+aside{display:grid;gap:18px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.score div{background:var(--paper);border-radius:10px;padding:10px 12px;text-align:center;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.score b{display:block;font:400 40px/1 "Gochi Hand",cursive}
+.score span{font-size:14px;color:var(--soft)}
+.score .sx b{color:var(--x)}.score .so b{color:var(--o)}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:800;margin-bottom:8px;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;text-align:center;min-height:44px;padding:10px 12px;border-radius:10px;border:2px solid var(--btn);font-weight:700;line-height:20px}
+.seg input:checked+span{background:var(--btn);color:var(--btnInk)}
+.seg input:focus-visible+span{outline:3px solid var(--x);outline-offset:2px}
+.seg.off{opacity:.4;pointer-events:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1 1 120px;min-height:48px;border-radius:12px;border:2px solid var(--btn);background:var(--btn);color:var(--btnInk);font:800 16px Nunito,sans-serif;cursor:pointer}
+.acts button.alt{background:transparent;color:var(--ink)}
+.acts button:disabled{opacity:.4;cursor:default}
+.acts button:focus-visible{outline:3px solid var(--x);outline-offset:2px}
+.tip{font-size:14px;color:var(--soft);margin:0}
+@media(prefers-reduced-motion:reduce){.draw{animation:none;stroke-dashoffset:0}.sheet{transform:none}}
+</style>
+</head>
+<body>
+<main>
+<section>
+<div class="sheet">
+<p class="status" id="status" aria-live="polite">&nbsp;</p>
+<div class="board" id="board">
+<svg class="lines" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+<path d="M101 8 C99 90 103 200 99 292"/><path d="M201 6 C203 110 198 210 202 294"/>
+<path d="M8 99 C90 102 210 97 292 101"/><path d="M6 200 C110 198 200 203 294 199"/>
+</svg>
+</div>
+</div>
+</section>
+<aside>
+<div>
+<h1>Kryds og bolle</h1>
+<p class="sub">Få tre på stribe – vandret, lodret eller på skrå.</p>
+</div>
+<div class="score">
+<div class="sx"><b id="sx">0</b><span id="lx">Kryds</span></div>
+<div><b id="sd">0</b><span>Uafgjort</span></div>
+<div class="so"><b id="so">0</b><span id="lo">Bolle</span></div>
+</div>
+<fieldset>
+<legend>Modstander</legend>
+<div class="seg" id="mode">
+<label><input type="radio" name="mode" value="cpu" checked><span>Computer</span></label>
+<label><input type="radio" name="mode" value="pvp"><span>To spillere</span></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Sværhedsgrad</legend>
+<div class="seg" id="lvl">
+<label><input type="radio" name="lvl" value="easy"><span>Let</span></label>
+<label><input type="radio" name="lvl" value="mid" checked><span>Mellem</span></label>
+<label><input type="radio" name="lvl" value="hard"><span>Umulig</span></label>
+</div>
+</fieldset>
+<div class="acts">
+<button id="new">Nyt spil</button>
+<button id="undo" class="alt">Fortryd</button>
+<button id="reset" class="alt">Nulstil point</button>
+</div>
+<p class="tip">Kryds og bolle skiftes til at starte. Mod computeren er du altid kryds.</p>
+</aside>
+</main>
+<script>
+{
+const W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=i=>document.getElementById(i);
+const boardEl=$('board');
+let S={b:Array(9).fill(''),turn:'X',first:'X',hist:[],score:{X:0,O:0,D:0},mode:'cpu',lvl:'mid',over:false,fresh:-1};
+let thinking=false;
+
+const X=(cls)=>`<path class="mk mx ${cls}" style="--l:120" d="M14 14 L86 86"/><path class="mk mx ${cls} b" style="--l:120" d="M86 16 L16 84"/>`;
+const O=(cls)=>`<path class="mk mo ${cls}" style="--l:260" d="M50 10 C78 10 91 30 90 52 C89 76 70 91 48 90 C24 89 10 70 11 48 C12 26 30 11 54 13"/>`;
+
+for(let i=0;i<9;i++){const c=document.createElement('button');c.className='cell';c.dataset.i=i;c.addEventListener('click',()=>human(i));boardEl.appendChild(c)}
+const cells=[...boardEl.querySelectorAll('.cell')];
+const winSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');winSvg.setAttribute('class','win');winSvg.setAttribute('viewBox','0 0 300 300');winSvg.setAttribute('aria-hidden','true');boardEl.appendChild(winSvg);
+
+const winner=b=>{for(const l of W){const[a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return{p:b[a],l}}return b.every(Boolean)?{p:'D'}:null};
+const name=p=>S.mode==='cpu'?(p==='X'?'Du':'Computeren'):(p==='X'?'Kryds':'Bolle');
+
+function render(){
+  const w=winner(S.b);
+  cells.forEach((c,i)=>{
+    const v=S.b[i];
+    const anim=i===S.fresh?'draw':'';
+    c.innerHTML=`<svg viewBox="0 0 100 100">${v==='X'?X(anim):v==='O'?O(anim):(S.over?'':`<g class="ghost">${S.turn==='X'?X(''):O('')}</g>`)}</svg>`;
+    c.disabled=!!v||S.over||thinking;
+    c.setAttribute('aria-label',`Felt ${i+1}: ${v==='X'?'kryds':v==='O'?'bolle':'tomt'}`);
+    c.classList.toggle('dim',!!(w&&w.l&&!w.l.includes(i)));
+  });
+  winSvg.innerHTML='';
+  if(w&&w.l){const p=k=>[(k%3)*100+50,Math.floor(k/3)*100+50];const[a,,d]=w.l;const[x1,y1]=p(a),[x2,y2]=p(d);const dx=(x2-x1)*.18,dy=(y2-y1)*.18;
+    winSvg.innerHTML=`<path class="draw" style="--l:400" d="M${x1-dx} ${y1-dy} L${x2+dx} ${y2+dy}"/>`}
+  const st=$('status');
+  if(w){st.innerHTML=w.p==='D'?'Uafgjort!':`<span class="${w.p.toLowerCase()}">${name(w.p)}</span> ${S.mode==='cpu'&&w.p==='X'?'vandt!':'vinder!'}`}
+  else if(thinking)st.innerHTML='<span class="o">Computeren</span> tænker…';
+  else st.innerHTML=S.mode==='cpu'?(S.turn==='X'?'<span class="x">Din</span> tur':'<span class="o">Computerens</span> tur'):`<span class="${S.turn.toLowerCase()}">${name(S.turn)}</span>s tur`;
+  $('sx').textContent=S.score.X;$('so').textContent=S.score.O;$('sd').textContent=S.score.D;
+  $('lx').textContent=S.mode==='cpu'?'Dig (X)':'Kryds';$('lo').textContent=S.mode==='cpu'?'Computer (O)':'Bolle';
+  $('lvl').classList.toggle('off',S.mode!=='cpu');
+  $('undo').disabled=!S.hist.length||thinking;
+  document.querySelector(`input[name=mode][value=${S.mode}]`).checked=true;
+  document.querySelector(`input[name=lvl][value=${S.lvl}]`).checked=true;
+}
+
+function play(i){
+  S.hist.push({b:S.b.slice(),turn:S.turn,over:S.over,score:{...S.score}});
+  S.b[i]=S.turn;S.fresh=i;
+  const w=winner(S.b);
+  if(w){S.over=true;S.score[w.p]++}else S.turn=S.turn==='X'?'O':'X';
+}
+
+function human(i){
+  if(S.b[i]||S.over||thinking)return;
+  if(S.mode==='cpu'&&S.turn!=='X')return;
+  play(i);render();cpuMaybe();
+}
+
+function cpuMaybe(){
+  if(S.mode!=='cpu'||S.over||S.turn!=='O')return;
+  thinking=true;render();
+  setTimeout(()=>{thinking=false;play(pick());render()},420);
+}
+
+function mm(b,p,depth){
+  const w=winner(b);
+  if(w)return w.p==='O'?10-depth:w.p==='X'?depth-10:0;
+  let best=p==='O'?-99:99;
+  for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const s=mm(b,p==='O'?'X':'O',depth+1);b[i]='';best=p==='O'?Math.max(best,s):Math.min(best,s)}
+  return best;
+}
+function pick(){
+  const free=S.b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  const rnd=()=>free[Math.floor(Math.random()*free.length)];
+  if(S.lvl==='easy'&&Math.random()<.75)return rnd();
+  if(S.lvl==='mid'&&Math.random()<.3)return rnd();
+  const b=S.b.slice();let best=-99,opts=[];
+  for(const i of free){b[i]='O';const s=mm(b,'X',1);b[i]='';if(s>best){best=s;opts=[i]}else if(s===best)opts.push(i)}
+  return opts[Math.floor(Math.random()*opts.length)];
+}
+
+function newGame(){
+  S.first=S.first==='X'?'O':'X';
+  S.b=Array(9).fill('');S.turn=S.first;S.over=false;S.hist=[];S.fresh=-1;thinking=false;
+  render();cpuMaybe();
+}
+
+$('new').addEventListener('click',newGame);
+$('undo').addEventListener('click',()=>{
+  if(!S.hist.length||thinking)return;
+  let h=S.hist.pop();
+  if(S.mode==='cpu'&&h.turn==='O'&&S.hist.length)h=S.hist.pop();
+  Object.assign(S,{b:h.b,turn:h.turn,over:h.over,score:h.score,fresh:-1});
+  render();cpuMaybe();
+});
+$('reset').addEventListener('click',()=>{S.score={X:0,O:0,D:0};S.hist.forEach(h=>h.score={X:0,O:0,D:0});render()});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{S.mode=r.value;S.score={X:0,O:0,D:0};S.first='O';newGame()}));
+document.querySelectorAll('input[name=lvl]').forEach(r=>r.addEventListener('change',()=>{S.lvl=r.value;render()}));
+
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({...S,fresh:-1}));
+const start=d=>{if(d&&Array.isArray(d.b))Object.assign(S,d,{fresh:-1});render();cpuMaybe()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
